@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Hotel Pandu Dewanata (Modern UI)</title>
+    
+    <!-- Fonts: Plus Jakarta Sans for Modern Feel -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Config Tailwind untuk Font & Warna Custom -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- FIREBASE SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, doc, onSnapshot, setDoc, getDoc, deleteDoc, enableIndexedDbPersistence } 
+        from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDjM0Dtu6Jk8lqoJSQP4lmlPx0uM3waXuc",
+            authDomain: "dasbor-hotel.firebaseapp.com",
+            projectId: "dasbor-hotel",
+            storageBucket: "dasbor-hotel.firebasestorage.app",
+            messagingSenderId: "24028246610",
+            appId: "1:24028246610:web:3ce0c0d0aa42474973658b",
+            measurementId: "G-3RCS2PEL0B"
+        };
+
+        let db;
+        try {
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            enableIndexedDbPersistence(db).catch((err) => console.log("Persistence error:", err.code));
+        } catch (error) {
+            console.error("Firebase Config Error", error);
+        }
+
+        window.db = db;
+        window.doc = doc;
+        window.getDoc = getDoc;
+        window.setDoc = setDoc;
+        window.deleteDoc = deleteDoc;
+        window.onSnapshot = onSnapshot;
+    </script>
+
+    <style>
+        body { 
+            background-color: #f8fafc;
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+                radial-gradient(at 50% 0%, hsla(225,39%,30%,1) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, hsla(339,49%,30%,1) 0, transparent 50%);
+            background-attachment: fixed;
+            background-size: cover;
+            color: #1e293b;
+            touch-action: manipulation;
+        }
+        
+        /* Modern Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
+        ::-webkit-scrollbar-thumb:hover { background-color: #64748b; }
+
+        canvas {
+            background-color: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            cursor: pointer;
+            width: 100%;
+            max-width: 900px;
+            transition: transform 0.2s ease;
+        }
+        canvas:active { transform: scale(0.995); }
+
+        /* Glassmorphism Classes */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        .glass-dark {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .toast {
+            visibility: hidden; min-width: 250px; 
+            background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(8px);
+            color: #fff; text-align: center; font-weight: 500;
+            border-radius: 12px; padding: 16px; position: fixed; z-index: 200; left: 50%; bottom: 30px;
+            transform: translateX(-50%) translateY(20px); font-size: 14px; opacity: 0; 
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .toast.show { visibility: visible; opacity: 1; transform: translateX(-50%) translateY(0); bottom: 50px; }
+        .toast.success { border-left: 4px solid #10b981; }
+        .toast.error { border-left: 4px solid #ef4444; }
+        .toast.info { border-left: 4px solid #3b82f6; }
+
+        .connection-status {
+            position: fixed; top: 16px; right: 16px; padding: 8px 16px; border-radius: 999px;
+            font-size: 12px; font-weight: 700; z-index: 50; display: flex; align-items: center; gap: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        .status-online { background-color: rgba(209, 250, 229, 0.9); color: #065f46; backdrop-filter: blur(4px); border: 1px solid #a7f3d0; }
+        .status-offline { background-color: rgba(254, 226, 226, 0.9); color: #991b1b; backdrop-filter: blur(4px); border: 1px solid #fecaca; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center py-8 px-4 sm:px-6">
+
+    <!-- LOGIN SCREEN -->
+    <div id="loginScreen" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-md">
+        <div class="glass-panel p-8 rounded-3xl shadow-2xl w-full max-w-sm text-center relative overflow-hidden">
+            <div class="absolute -top-10 -right-10 w-32 h-32 bg-blue-500/20 rounded-full blur-3xl"></div>
+            <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-purple-500/20 rounded-full blur-3xl"></div>
+            <div class="w-20 h-20 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-blue-500/30 transform rotate-3">
+                <i class="fa-solid fa-lock text-3xl text-white"></i>
+            </div>
+            <h2 class="text-3xl font-bold text-slate-800 mb-1 tracking-tight">Hotel Login</h2>
+            <p class="text-slate-500 text-sm mb-8">Akses Dashboard Manajemen</p>
+            <form onsubmit="event.preventDefault(); attemptLogin();" class="space-y-4 relative z-10">
+                <div class="relative group">
+                    <i class="fa-solid fa-user absolute left-4 top-3.5 text-slate-400 group-focus-within:text-blue-500 transition-colors"></i>
+                    <input type="text" id="loginId" class="w-full pl-12 pr-4 py-3 rounded-xl bg-slate-50/50 border border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all placeholder-slate-400 font-medium" placeholder="Username (admin)">
+                </div>
+                <div class="relative group">
+                    <i class="fa-solid fa-key absolute left-4 top-3.5 text-slate-400 group-focus-within:text-blue-500 transition-colors"></i>
+                    <input type="password" id="loginPw" class="w-full pl-12 pr-4 py-3 rounded-xl bg-slate-50/50 border border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all placeholder-slate-400 font-medium" placeholder="Password">
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-blue-500/30 transform transition active:scale-[0.98] mt-2">
+                    MASUK DASHBOARD
+                </button>
+            </form>
+            <p id="loginError" class="text-red-500 text-xs mt-4 hidden font-bold bg-red-50 py-2 rounded-lg border border-red-100 animate-pulse"><i class="fa-solid fa-circle-exclamation mr-1"></i>ID atau Password Salah!</p>
+        </div>
+    </div>
+
+    <!-- OWNER AUTH MODAL -->
+    <div id="ownerAuthModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[150] hidden items-center justify-center p-4 transition-opacity duration-300">
+        <div class="bg-white p-8 rounded-3xl shadow-2xl w-full max-w-xs text-center border-t-4 border-red-500 relative transform transition-all scale-100">
+            <div class="w-16 h-16 bg-red-100 text-red-500 rounded-2xl flex items-center justify-center mx-auto mb-4"><i class="fa-solid fa-user-shield text-3xl"></i></div>
+            <h3 class="text-xl font-bold text-slate-800">Verifikasi Owner</h3>
+            <p class="text-xs text-slate-500 mb-6 font-medium" id="ownerAuthDesc">Akses Khusus Diperlukan</p>
+            <form onsubmit="event.preventDefault();" class="space-y-3">
+                <input type="text" id="ownerId" class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none transition" placeholder="ID Owner">
+                <input type="password" id="ownerPw" class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none transition" placeholder="Password Owner">
+                <div class="flex gap-3 mt-6">
+                    <button type="button" onclick="closeOwnerAuth()" class="flex-1 bg-slate-100 text-slate-600 py-2.5 rounded-xl text-xs font-bold hover:bg-slate-200 transition">Batal</button>
+                    <button type="button" onclick="processOwnerAuth()" class="flex-1 bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-lg shadow-red-500/30 transition">Verifikasi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ADD BOOKING MODAL (UPDATED) -->
+    <div id="addBookingModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[80] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden transform transition-all border border-white/20">
+            <div class="bg-gradient-to-r from-purple-600 to-blue-600 px-6 py-4 flex justify-between items-center text-white">
+                <div>
+                    <h3 class="font-bold text-lg">Buat Booking Baru</h3>
+                    <p class="text-xs opacity-80">Reservasi Masa Depan</p>
+                </div>
+                <button onclick="closeBookingModal()" class="hover:text-red-200"><i class="fa-solid fa-times fa-lg"></i></button>
+            </div>
+            <div class="p-6 bg-slate-50">
+                <form onsubmit="event.preventDefault(); saveBooking();" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Nama Tamu</label>
+                            <input type="text" id="bookGuestName" required class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-purple-500 outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Kontak</label>
+                            <input type="text" id="bookContact" required class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-purple-500 outline-none text-sm">
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Tipe Kamar</label>
+                            <select id="bookRoomType" onchange="updateRoomOptions()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                                <option value="Tipe 1">Tipe 1 (Premium)</option>
+                                <option value="Tipe 2">Tipe 2 (Medium)</option>
+                                <option value="Tipe 3">Tipe 3 (Standard)</option>
+                                <option value="Tipe 4">Tipe 4 (Suite)</option>
+                                <option value="Tipe 5">Tipe 5 (Family)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Pilih Kamar</label>
+                            <select id="bookRoomId" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                                <!-- Populated by JS -->
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- NEW: Paket & DP Section -->
+                    <div class="bg-purple-50 p-3 rounded-xl border border-purple-100">
+                        <div class="grid grid-cols-2 gap-4 mb-3">
+                            <div>
+                                <label class="block text-xs font-bold text-purple-700 uppercase mb-1">Pilih Paket</label>
+                                <select id="bookPlanType" class="w-full px-3 py-2 rounded-lg border border-purple-200 text-sm focus:border-purple-500">
+                                    <option value="overnight">Bermalam</option>
+                                    <option value="transit">Transit</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-purple-700 uppercase mb-1">Down Payment (DP)</label>
+                                <input type="number" id="bookDP" value="0" class="w-full px-3 py-2 rounded-lg border border-purple-200 text-sm focus:border-purple-500 font-bold" placeholder="Rp 0">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Check In</label>
+                            <input type="datetime-local" id="bookCheckIn" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Check Out</label>
+                            <input type="datetime-local" id="bookCheckOut" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 rounded-xl shadow-lg mt-2 transition">Simpan Booking</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ARCHIVE VIEWER MODAL (Existing) -->
+    <div id="archiveModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-[90] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-5xl h-[85vh] flex flex-col overflow-hidden border border-white/20">
+            <!-- Header -->
+            <div class="bg-slate-900 p-5 flex justify-between items-center text-white border-b border-slate-800">
+                <div class="flex items-center gap-3">
+                    <div class="bg-slate-800 p-2 rounded-lg">
+                        <i class="fa-solid fa-folder-open text-yellow-400"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-lg">Arsip Transaksi</h3>
+                        <p class="text-xs text-slate-400">Riwayat data bulanan yang tersimpan di cloud</p>
+                    </div>
+                </div>
+                <button onclick="closeArchiveModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-red-500 hover:text-white flex items-center justify-center transition"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <!-- Content -->
+            <div class="flex flex-1 overflow-hidden bg-slate-50">
+                <div class="w-1/3 md:w-1/4 bg-white border-r border-slate-200 p-4 overflow-y-auto">
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 px-2">Folder Bulan</h4>
+                    <div id="archiveMonthList" class="space-y-2"><p class="text-center text-slate-400 text-xs italic">Memuat...</p></div>
+                </div>
+                <div class="w-2/3 md:w-3/4 p-6 overflow-y-auto">
+                    <div id="archiveDetailHeader" class="flex justify-between items-center mb-6 border-b border-slate-200 pb-4 hidden">
+                        <div><span class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded mb-1 inline-block">FOLDER TERBUKA</span><h4 class="font-bold text-slate-800 text-2xl" id="archiveDetailTitle">-</h4></div>
+                        <div class="flex gap-3">
+                            <button onclick="exportArchive()" class="bg-emerald-600 text-white text-xs px-4 py-2 rounded-lg hover:bg-emerald-700 font-bold shadow-lg flex items-center gap-2"><i class="fa-solid fa-file-excel"></i> Download Excel</button>
+                            <button onclick="deleteArchiveTrigger()" class="bg-white text-red-500 border border-red-200 text-xs px-4 py-2 rounded-lg hover:bg-red-50 font-bold flex items-center gap-2"><i class="fa-solid fa-trash"></i> Hapus</button>
+                        </div>
+                    </div>
+                    <div id="archiveContentArea" class="h-full flex flex-col justify-center items-center">
+                        <div class="bg-white p-8 rounded-full shadow-sm mb-4"><i class="fa-regular fa-folder-open text-6xl text-slate-300"></i></div>
+                        <p class="text-slate-500 font-medium">Pilih folder bulan di sebelah kiri</p>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                        <table id="archiveTable" class="w-full text-sm text-left hidden">
+                            <thead class="bg-slate-50 text-slate-500 text-xs uppercase font-bold tracking-wider"><tr><th class="px-6 py-4">Waktu</th><th class="px-6 py-4">Aktivitas</th><th class="px-6 py-4 text-right">Nominal</th></tr></thead>
+                            <tbody id="archiveTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Indikator Koneksi & Toast -->
+    <div id="connectionStatus" class="connection-status status-online hidden">
+        <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.6)]" id="statusDot"></div>
+        <span id="statusText">Menghubungkan...</span>
+    </div>
+    <div id="toast" class="toast">Notifikasi</div>
+
+    <!-- MAIN DASHBOARD CONTENT -->
+    
+    <!-- Header -->
+    <header class="w-full max-w-5xl mb-8 flex flex-col md:flex-row justify-between items-center glass-panel p-5 rounded-3xl shadow-xl shadow-slate-900/5 relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 opacity-80"></div>
+        <div class="flex items-center gap-4 mb-4 md:mb-0 relative z-10">
+            <div class="bg-gradient-to-br from-blue-600 to-indigo-600 text-white p-4 rounded-2xl shadow-lg shadow-blue-500/20">
+                <i class="fa-solid fa-hotel fa-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-2xl font-extrabold text-slate-800 tracking-tight">Pandu Dewanata</h1>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-widest">Hotel Management System</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <!-- Tombol Buat Booking Baru -->
+            <button onclick="openBookingModal()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg shadow-purple-500/30 transition transform hover:-translate-y-0.5 active:scale-95 flex items-center gap-2 relative z-10">
+                <i class="fa-solid fa-calendar-plus"></i> Buat Booking Baru
+            </button>
+            <div class="text-center md:text-right relative z-10 bg-slate-50/80 px-6 py-2 rounded-2xl border border-slate-100 hidden md:block">
+                <div id="digitalClock" class="text-3xl font-mono font-bold text-slate-800 tracking-tighter">00:00:00</div>
+                <div id="currentDate" class="text-xs font-bold text-blue-600 uppercase tracking-wide mt-1">SENIN, 1 JANUARI 2024</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Legenda (Updated with Ring Visual) -->
+    <div class="w-full max-w-5xl flex flex-wrap gap-3 justify-center mb-6">
+        <div class="glass-panel px-4 py-2 rounded-full flex items-center gap-2 text-xs font-bold text-slate-600 shadow-sm border border-white/60"><span class="w-3 h-3 bg-emerald-500 rounded-full"></span>Kosong</div>
+        <!-- Status Baru -->
+        <div class="glass-panel px-4 py-2 rounded-full flex items-center gap-2 text-xs font-bold text-slate-600 shadow-sm border border-white/60"><span class="w-3 h-3 bg-emerald-500 rounded-full ring-2 ring-red-500"></span>Booked Today</div>
+        
+        <div class="glass-panel px-4 py-2 rounded-full flex items-center gap-2 text-xs font-bold text-slate-600 shadow-sm border border-white/60"><span class="w-3 h-3 bg-blue-500 rounded-full"></span>Transit</div>
+        <div class="glass-panel px-4 py-2 rounded-full flex items-center gap-2 text-xs font-bold text-slate-600 shadow-sm border border-white/60"><span class="w-3 h-3 bg-red-500 rounded-full"></span>Bermalam</div>
+        <div class="glass-panel px-4 py-2 rounded-full flex items-center gap-2 text-xs font-bold text-slate-600 shadow-sm border border-white/60"><span class="w-3 h-3 bg-yellow-400 rounded-full"></span>Booking</div>
+        <div class="glass-panel px-4 py-2 rounded-full flex items-center gap-2 text-xs font-bold text-slate-600 shadow-sm border border-white/60"><span class="w-3 h-3 bg-slate-400 rounded-full"></span>Cleaning</div>
+        <div class="glass-panel px-4 py-2 rounded-full flex items-center gap-2 text-xs font-bold text-slate-600 shadow-sm border border-white/60"><span class="w-3 h-3 bg-slate-800 rounded-full"></span>Mushola</div>
+    </div>
+
+    <!-- Canvas -->
+    <div class="relative w-full max-w-5xl flex justify-center mb-8 p-1">
+        <canvas id="hotelCanvas" width="900" height="500"></canvas>
+    </div>
+
+    <!-- Panel Daftar Booking Akan Datang -->
+    <div class="w-full max-w-5xl glass-panel rounded-3xl shadow-lg mb-8 overflow-hidden border border-purple-100">
+        <div class="bg-gradient-to-r from-purple-50 to-blue-50 px-6 py-4 border-b border-purple-100 flex justify-between items-center">
+            <h3 class="font-bold text-purple-800 text-sm flex items-center gap-2"><i class="fa-solid fa-calendar-check"></i> Daftar Booking Akan Datang</h3>
+            <span class="text-[10px] bg-white px-2 py-1 rounded text-purple-600 border border-purple-100 font-bold" id="bookingCountBadge">0 Booking</span>
+        </div>
+        <div class="max-h-48 overflow-y-auto bg-white/60">
+            <table class="w-full text-sm text-left">
+                <thead class="text-xs text-slate-500 uppercase bg-slate-50/50 sticky top-0">
+                    <tr><th class="px-6 py-2">Nama Tamu</th><th class="px-6 py-2">Kamar</th><th class="px-6 py-2">Paket</th><th class="px-6 py-2">Check In</th><th class="px-6 py-2">Check Out</th><th class="px-6 py-2 text-right">DP (Rp)</th><th class="px-6 py-2 text-right">Aksi</th></tr>
+                </thead>
+                <tbody id="bookingListBody" class="divide-y divide-slate-100 text-slate-700">
+                    <!-- Populated by JS -->
+                    <tr><td colspan="7" class="px-6 py-4 text-center text-slate-400 italic">Tidak ada booking mendatang.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Panel Statistik -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-5xl mb-8">
+        <div class="glass-panel p-6 rounded-3xl shadow-lg relative overflow-hidden group hover:-translate-y-1 transition duration-300">
+            <div class="absolute right-0 top-0 w-24 h-24 bg-emerald-500/10 rounded-bl-full -mr-4 -mt-4 transition group-hover:scale-110"></div>
+            <div class="flex justify-between items-start relative z-10">
+                <div><h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Pendapatan Hari Ini</h3><p class="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-teal-500" id="statRevenue">Rp 0</p></div>
+                <button onclick="resetRevenueTrigger()" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-blue-600 flex items-center justify-center transition shadow-sm" title="Reset Manual"><i class="fa-solid fa-rotate-right"></i></button>
+            </div>
+        </div>
+        <div class="glass-panel p-6 rounded-3xl shadow-lg hover:-translate-y-1 transition duration-300">
+            <div class="grid grid-cols-3 divide-x divide-slate-100 text-center h-full items-center">
+                <div><div class="text-2xl font-bold text-emerald-500" id="statAvailable">0</div><div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1">Kosong</div></div>
+                <div><div class="text-2xl font-bold text-blue-500" id="statTransit">0</div><div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1">Transit</div></div>
+                <div><div class="text-2xl font-bold text-red-500" id="statOvernight">0</div><div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1">Inap</div></div>
+            </div>
+        </div>
+        <div class="bg-gradient-to-br from-slate-800 to-slate-900 text-white p-6 rounded-3xl shadow-xl hover:-translate-y-1 transition duration-300 relative overflow-hidden">
+            <div class="absolute -right-6 -bottom-6 text-8xl text-white opacity-5 rotate-12"><i class="fa-solid fa-receipt"></i></div>
+            <div class="flex items-center justify-between relative z-10 h-full">
+                <div><h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Transaksi Hari Ini</h3><p class="text-4xl font-bold" id="statTxCount">0</p></div>
+                <div class="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center backdrop-blur-sm border border-white/10"><i class="fa-solid fa-chart-line text-xl"></i></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Log Harian -->
+    <div class="w-full max-w-5xl glass-panel rounded-3xl shadow-xl overflow-hidden mb-12 border border-white/50">
+        <div class="bg-white/50 px-8 py-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-100 text-blue-600 w-8 h-8 rounded-lg flex items-center justify-center"><i class="fa-solid fa-clock"></i></div>
+                <div><h3 class="font-bold text-slate-800 text-sm">Log Aktivitas Hari Ini</h3><p class="text-[10px] text-slate-500 font-semibold">Otomatis reset jam 05:00</p></div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="openArchiveModal()" class="bg-white border border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-200 text-xs px-4 py-2 rounded-xl font-bold transition shadow-sm flex items-center gap-2"><i class="fa-solid fa-folder-open"></i> Riwayat Arsip</button>
+                <button onclick="downloadReport()" class="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white text-xs px-4 py-2 rounded-xl font-bold transition shadow-lg shadow-emerald-500/20 flex items-center gap-2 transform active:scale-95"><i class="fa-solid fa-file-excel"></i> Export Excel</button>
+                <button onclick="deleteDailyLogTrigger()" class="w-9 h-9 rounded-xl bg-red-50 text-red-500 hover:bg-red-500 hover:text-white border border-red-100 flex items-center justify-center transition ml-2" title="Hapus Log Hari Ini (Owner)"><i class="fa-solid fa-trash"></i></button>
+            </div>
+        </div>
+        <div class="max-h-80 overflow-y-auto p-0 bg-white/40">
+            <table class="w-full text-sm text-left">
+                <tbody id="historyTableBody" class="divide-y divide-slate-100">
+                    <tr><td class="p-8 text-center text-slate-400 italic font-medium">Belum ada transaksi hari ini.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="text-slate-400 text-xs font-semibold pb-6">&copy; 2024 Hotel Pandu Dewanata System</footer>
+
+    <!-- MODAL POPUP KAMAR -->
+    <div id="roomModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md hidden items-center justify-center z-50 p-4 transition-all duration-300">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden transform scale-100 transition-all duration-300 border border-white/20" id="modalContent">
+            <!-- Header Modal -->
+            <div class="bg-slate-900 px-8 py-6 flex justify-between items-center text-white relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-blue-500/20 rounded-full blur-2xl -mr-10 -mt-10"></div>
+                <div class="relative z-10">
+                    <h3 class="font-bold text-2xl tracking-tight" id="modalTitle">Kamar #</h3>
+                    <div class="flex items-center gap-2 mt-1"><span class="w-2 h-2 bg-emerald-400 rounded-full shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span><p class="text-xs font-bold text-slate-300 tracking-wide uppercase" id="modalSubtitle">Ready</p></div>
+                </div>
+                <button onclick="closeModal()" class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition backdrop-blur-sm relative z-10"><i class="fa-solid fa-times"></i></button>
+            </div>
+
+            <!-- Body Modal -->
+            <div class="p-8 overflow-y-auto max-h-[70vh] bg-slate-50">
+                <!-- Check In -->
+                <div id="viewCheckIn" class="hidden">
+                    <form onsubmit="event.preventDefault(); processCheckIn();" class="space-y-5">
+                        <div class="space-y-4">
+                            <!-- FITUR BARU: AMBIL DARI BOOKING -->
+                            <div class="bg-purple-50 p-3 rounded-xl border border-purple-100">
+                                <label class="text-[10px] font-bold text-purple-600 uppercase tracking-wider mb-1 block">Data Booking (Opsional)</label>
+                                <select id="selectBookingData" onchange="fillFromBooking()" class="w-full bg-white border border-purple-200 text-purple-800 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-300">
+                                    <option value="">-- Isi Manual --</option>
+                                    <!-- Populated by JS -->
+                                </select>
+                            </div>
+
+                            <div class="group">
+                                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 block">Nama Tamu</label>
+                                <input type="text" id="inGuestName" required class="w-full bg-white px-4 py-3 text-sm rounded-xl border border-slate-200 focus:border-blue-500 outline-none transition font-medium text-slate-700">
+                            </div>
+                            <div class="group">
+                                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 block">Kontak (HP/KTP)</label>
+                                <input type="text" id="inGuestContact" required class="w-full bg-white px-4 py-3 text-sm rounded-xl border border-slate-200 focus:border-blue-500 outline-none transition font-medium text-slate-700">
+                            </div>
+                        </div>
+
+                        <!-- CONTAINER PILIH PAKET (Normal) -->
+                        <div id="planSelectionContainer" class="pt-2">
+                            <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3 block">Pilih Paket</label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div onclick="selectPlan('transit')" id="btnPlanTransit" class="cursor-pointer bg-white border-2 border-slate-100 rounded-2xl p-4 hover:border-blue-400 hover:shadow-md transition group relative">
+                                    <div class="text-center">
+                                        <div class="w-10 h-10 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-2"><i class="fa-solid fa-stopwatch text-lg"></i></div>
+                                        <div class="font-bold text-sm text-slate-700">TRANSIT</div>
+                                        <div class="text-[10px] text-slate-400 font-semibold mt-0.5">5 Jam</div>
+                                        <div class="text-blue-600 font-bold text-sm mt-2 bg-blue-50 py-1 rounded-lg" id="priceTransit">Rp 0</div>
+                                    </div>
+                                </div>
+                                <div onclick="selectPlan('overnight')" id="btnPlanOvernight" class="cursor-pointer bg-white border-2 border-slate-100 rounded-2xl p-4 hover:border-red-400 hover:shadow-md transition group relative">
+                                    <div class="text-center">
+                                        <div class="w-10 h-10 bg-red-50 text-red-600 rounded-full flex items-center justify-center mx-auto mb-2"><i class="fa-solid fa-bed text-lg"></i></div>
+                                        <div class="font-bold text-sm text-slate-700">BERMALAM</div>
+                                        <div class="text-[10px] text-slate-400 font-semibold mt-0.5">s/d 12:00 Besok</div>
+                                        <div class="text-red-600 font-bold text-sm mt-2 bg-red-50 py-1 rounded-lg" id="priceOvernight">Rp 0</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="hidden" id="selectedPlan" value="">
+                        </div>
+
+                        <!-- CONTAINER PEMBAYARAN BOOKING (Hidden by default) -->
+                        <div id="bookingPaymentSummary" class="hidden bg-emerald-50 p-4 rounded-xl border border-emerald-100">
+                            <h4 class="text-xs font-bold text-emerald-700 uppercase mb-2 border-b border-emerald-200 pb-1">Rincian Pembayaran Booking</h4>
+                            <div class="space-y-1 text-sm">
+                                <div class="flex justify-between text-emerald-800"><span>Total Harga:</span><span class="font-bold" id="summTotal">Rp 0</span></div>
+                                <div class="flex justify-between text-emerald-600"><span>Sudah DP:</span><span class="font-bold" id="summDP">Rp 0</span></div>
+                                <div class="flex justify-between text-red-600 border-t border-emerald-200 pt-1 mt-1"><span>Kekurangan (Bayar Sekarang):</span><span class="font-bold text-lg" id="summRemaining">Rp 0</span></div>
+                            </div>
+                            <!-- Hidden input to store remaining bill for processing -->
+                            <input type="hidden" id="bookingRemainingBill"> 
+                        </div>
+
+                        <!-- Opsi Pembayaran Sisa -->
+                        <div id="paymentMethodContainer">
+                            <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 block">Metode Pembayaran</label>
+                            <select id="inPaymentMethod" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:border-blue-500">
+                                <option value="Tunai">💵 Tunai (Cash)</option>
+                                <option value="QRIS">📱 QRIS / Transfer</option>
+                            </select>
+                        </div>
+
+                        <div class="flex gap-3 pt-4">
+                            <!-- Tombol Booking dihilangkan jika sedang load dari booking list -->
+                            <button type="button" id="btnActionBooking" onclick="processBooking()" class="flex-1 bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold py-3.5 rounded-xl transition transform active:scale-95 shadow-lg shadow-yellow-400/20">Booking</button>
+                            <button type="submit" class="flex-[2] bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-emerald-500/30 transition transform active:scale-95" id="btnActionCheckIn">Check In & Bayar</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Occupied View & Cleaning View (Sama seperti sebelumnya) -->
+                <div id="viewOccupied" class="hidden space-y-6">
+                    <div class="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm relative overflow-hidden">
+                        <div class="absolute top-0 right-0 p-4 opacity-10 text-slate-900"><i class="fa-solid fa-user-check text-8xl"></i></div>
+                        <div class="relative z-10">
+                            <div class="flex justify-between items-start"><div><h4 class="font-bold text-2xl text-slate-800 capitalize tracking-tight" id="occGuestName">-</h4><p class="text-sm text-slate-500 font-medium mt-1" id="occContact">-</p></div><span class="px-3 py-1.5 rounded-lg text-[10px] font-bold text-white bg-slate-800 shadow-md" id="occLabel">STATUS</span></div>
+                            <div class="mt-6 flex gap-6 text-sm border-t border-slate-100 pt-4"><div><p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Masuk</p><p class="font-mono font-bold text-slate-700 text-lg" id="occCheckInTime">-</p></div><div><p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Keluar (Est)</p><p class="font-mono font-bold text-slate-700 text-lg" id="occEndTime">-</p></div></div>
+                        </div>
+                    </div>
+                    <div id="occCountdownContainer" class="text-center py-2 hidden bg-blue-50 rounded-2xl border border-blue-100"><p class="text-[10px] text-blue-400 font-bold uppercase tracking-widest mb-1">Sisa Waktu</p><div class="text-4xl font-mono font-bold text-blue-600 tracking-tighter" id="occCountdown">00:00:00</div></div>
+                    <div id="actionButtons" class="space-y-3">
+                        <div id="boxExtraTime" class="hidden bg-slate-100 p-4 rounded-2xl flex items-center justify-between">
+                            <div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-white text-blue-600 flex items-center justify-center shadow-sm"><i class="fa-solid fa-clock-medical"></i></div><span class="text-sm font-bold text-slate-600">Extra Time</span></div>
+                            <div class="flex items-center gap-2"><input type="number" id="extraTimeHours" class="w-14 text-center border-none rounded-lg bg-white py-2 font-bold text-sm shadow-sm" value="1" min="1"><span class="text-xs font-bold text-slate-400">Jam</span><button onclick="processExtraTime()" class="bg-blue-600 text-white text-xs px-4 py-2 rounded-lg font-bold hover:bg-blue-700 shadow-md transition">+ Add</button></div>
+                        </div>
+                        <button onclick="showCheckOutConfirm()" class="w-full bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 text-white font-bold py-4 rounded-2xl shadow-lg transition transform active:scale-[0.98] flex justify-center items-center gap-3 group"><span>Check Out & Selesai</span><i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition"></i></button>
+                        <button id="btnCancelBooking" onclick="cancelBooking()" class="hidden w-full bg-slate-200 hover:bg-slate-300 text-slate-600 font-bold py-3 rounded-xl transition">Batalkan Booking</button>
+                    </div>
+                    <div id="confirmCheckOutArea" class="hidden bg-white p-6 rounded-3xl border-2 border-red-100 text-center shadow-xl">
+                        <div class="w-14 h-14 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 animate-bounce"><i class="fa-solid fa-calculator text-2xl"></i></div>
+                        <h4 class="text-slate-800 font-bold mb-1 text-lg">Finalisasi Transaksi</h4>
+                        <div class="bg-slate-50 rounded-xl p-4 mb-5 border border-slate-100"><span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-1">Total Tagihan Akhir</span><span class="font-bold text-2xl text-red-600 block" id="confirmBillAmount">Rp 0</span></div>
+                        <div class="grid grid-cols-2 gap-3"><button onclick="cancelCheckOutConfirm()" class="bg-white border border-slate-200 text-slate-600 py-3 rounded-xl font-bold text-sm hover:bg-slate-50 transition">Kembali</button><button onclick="processCheckOutFinal()" class="bg-red-600 text-white py-3 rounded-xl font-bold text-sm hover:bg-red-700 shadow-lg shadow-red-500/30 transition transform active:scale-95">Bayar & Selesai</button></div>
+                    </div>
+                </div>
+                <div id="viewCleaning" class="hidden text-center py-10">
+                    <div class="relative w-32 h-32 mx-auto mb-8"><div class="absolute inset-0 bg-yellow-400/20 rounded-full animate-ping opacity-75"></div><div class="relative bg-gradient-to-br from-yellow-100 to-amber-100 rounded-full w-32 h-32 flex items-center justify-center shadow-inner"><i class="fa-solid fa-broom text-5xl text-yellow-600"></i></div></div>
+                    <h4 class="text-2xl font-bold text-slate-800 mb-2">Room Cleaning</h4><p class="text-slate-500 text-sm mb-8 px-8 leading-relaxed">Kamar sedang dibersihkan.</p>
+                    <button onclick="processFinishCleaning()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-4 rounded-2xl shadow-lg transition transform active:scale-[0.98]"><i class="fa-solid fa-check-circle mr-2"></i> Kamar Sudah Bersih</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONSTANTS ---
+        const PRICE_LIST = { 'Tipe 1': { transit: 60000, overnight: 100000, hourly: 10000 }, 'Tipe 2': { transit: 70000, overnight: 125000, hourly: 12000 }, 'Tipe 3': { transit: 125000, overnight: 150000, hourly: 20000 }, 'Tipe 4': { transit: 150000, overnight: 225000, hourly: 25000 }, 'Tipe 5': { transit: 125000, overnight: 150000, hourly: 20000 } };
+        const TRANSIT_HOURS = 5;
+        const COLORS = { available: '#10b981', transit: '#3b82f6', overnight: '#ef4444', booked: '#facc15', cleaning: '#94a3b8', mushola: '#1e293b' };
+
+        // --- STATE ---
+        let rooms = []; let todayLog = []; let totalRevenue = 0; let bookingList = []; // NEW
+        let lastResetDate = ""; let selectedRoomId = null; let selectedPlanType = null; let timerInterval = null;
+        let currentViewArchive = []; let currentMonthKey = null; let ownerAuthAction = null; 
+
+        // --- LOGIN & AUTH ---
+        function attemptLogin() {
+            const id = document.getElementById('loginId').value; const pw = document.getElementById('loginPw').value;
+            if (id === 'admin' && pw === 'admin') { document.getElementById('loginScreen').classList.add('hidden'); document.getElementById('connectionStatus').classList.remove('hidden'); init(); } 
+            else { document.getElementById('loginError').classList.remove('hidden'); document.getElementById('loginPw').value = ''; }
+        }
+        function resetRevenueTrigger() { ownerAuthAction = 'RESET_REVENUE'; document.getElementById('ownerAuthDesc').innerText = "Konfirmasi Reset Pendapatan"; showOwnerAuth(); }
+        function deleteDailyLogTrigger() { ownerAuthAction = 'DELETE_DAILY'; document.getElementById('ownerAuthDesc').innerText = "Konfirmasi Hapus Log Harian"; showOwnerAuth(); }
+        function deleteArchiveTrigger() { ownerAuthAction = 'DELETE_ARCHIVE'; document.getElementById('ownerAuthDesc').innerText = "Konfirmasi Hapus Arsip Bulan Ini"; showOwnerAuth(); }
+        function showOwnerAuth() { document.getElementById('ownerAuthModal').classList.remove('hidden'); document.getElementById('ownerAuthModal').classList.add('flex'); document.getElementById('ownerId').value = ''; document.getElementById('ownerPw').value = ''; }
+        function closeOwnerAuth() { document.getElementById('ownerAuthModal').classList.add('hidden'); document.getElementById('ownerAuthModal').classList.remove('flex'); ownerAuthAction = null; }
+        function processOwnerAuth() {
+            const id = document.getElementById('ownerId').value; const pw = document.getElementById('ownerPw').value;
+            if (id === 'owner' && pw === 'ownerdewanata') {
+                const action = ownerAuthAction; closeOwnerAuth();
+                if (action === 'RESET_REVENUE') performResetRevenue(); else if (action === 'DELETE_DAILY') performDeleteDailyLog(); else if (action === 'DELETE_ARCHIVE') performDeleteArchive();
+            } else { alert("ID atau Password Owner Salah!"); }
+        }
+        function performResetRevenue() { totalRevenue = 0; addLog("MANUAL RESET (OWNER)", 0); saveData(); showToast("Pendapatan Berhasil Direset", "success"); updateUI(); }
+        function performDeleteDailyLog() { todayLog = []; saveData(); showToast("Log Harian Berhasil Dikosongkan", "success"); updateUI(); }
+        async function performDeleteArchive() {
+            if (!currentMonthKey) return;
+            try { await window.deleteDoc(window.doc(window.db, "hotelArchives", currentMonthKey)); showToast("Arsip bulan ini berhasil dihapus.", "success"); document.getElementById('archiveContentArea').innerHTML = '<p class="text-center text-slate-400 mt-10">Arsip telah dihapus.</p>'; document.getElementById('archiveTable').classList.add('hidden'); document.getElementById('archiveDetailHeader').classList.add('hidden'); } catch (e) { console.error(e); showToast("Gagal menghapus arsip.", "error"); }
+        }
+
+        // --- CORE & FIREBASE ---
+        const canvas = document.getElementById('hotelCanvas'); const ctx = canvas.getContext('2d');
+
+        function getInitialRooms() {
+            let initialRooms = []; let idCounter = 1;
+            const rows = 3; const cols = 6; const startX = 30; const startY = 30; const boxW = 125; const boxH = 110; const gap = 20;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const id = idCounter++; let type = 'Tipe 2'; let status = 'available';
+                    if (id >= 1 && id <= 6) type = 'Tipe 2'; else if (id === 7 || id === 8) type = 'Tipe 1'; else if (id >= 9 && id <= 12) type = 'Tipe 3'; else if (id >= 14 && id <= 16) type = 'Tipe 4'; else if (id === 17 || id === 18) type = 'Tipe 5';
+                    if (id === 13) { type = 'Fasilitas'; status = 'mushola'; }
+                    initialRooms.push({ id: id, x: startX + (c * (boxW + gap)), y: startY + (r * (boxH + gap)), w: boxW, h: boxH, type: type, status: status, guestName: '', contact: '', checkInTime: null, endTime: null, planType: null, paymentMethod: '', billTotal: 0 });
+                }
+            } return initialRooms;
+        }
+
+        async function init() {
+            startClock();
+            setTimeout(() => {
+                if (!window.db) { rooms = getInitialRooms(); drawCanvas(); updateUI(); showToast("Mode Offline (Demo)", "error"); return; }
+                subscribeToData();
+            }, 500);
+            startTimerLoop(); window.addEventListener('online', updateConnectionStatus); window.addEventListener('offline', updateConnectionStatus); updateConnectionStatus();
+        }
+
+        function updateConnectionStatus() {
+            const statusDiv = document.getElementById('connectionStatus'); const dot = document.getElementById('statusDot'); const text = document.getElementById('statusText');
+            if (navigator.onLine) { statusDiv.className = 'connection-status status-online'; dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.6)]'; text.innerText = 'Online (Sync)'; } 
+            else { statusDiv.className = 'connection-status status-offline'; dot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.6)]'; text.innerText = 'Offline'; }
+        }
+
+        function startClock() {
+            const days = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu']; const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+            setInterval(() => {
+                const now = new Date(); document.getElementById('digitalClock').innerText = now.toLocaleTimeString('id-ID', {hour12: false}); document.getElementById('currentDate').innerText = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+                checkAutoReset(now);
+            }, 1000);
+        }
+
+        function checkAutoReset(now) {
+            if (now.getHours() >= 5) {
+                const todayStr = now.toDateString(); 
+                if (lastResetDate !== todayStr && lastResetDate !== "") { performDailyClosing(lastResetDate, todayStr); } 
+                else if (lastResetDate === "") { lastResetDate = todayStr; }
+            }
+        }
+
+        async function performDailyClosing(oldDateStr, newDateStr) {
+            if (todayLog.length > 0) {
+                const dateObj = new Date(oldDateStr); const monthKey = `${dateObj.getMonth() + 1}-${dateObj.getFullYear()}`; const dayKey = oldDateStr; 
+                try { const archiveRef = window.doc(window.db, "hotelArchives", monthKey); let dataToArchive = {}; dataToArchive[dayKey] = todayLog; await window.setDoc(archiveRef, dataToArchive, { merge: true }); } catch (e) { console.error("Gagal mengarsipkan:", e); }
+            }
+            todayLog = []; totalRevenue = 0; lastResetDate = newDateStr; addLog("SYSTEM: TUTUP BUKU HARIAN & ARSIP (05:00)", 0); saveData(); showToast("Tutup Buku Harian Berhasil.", "info"); updateUI();
+        }
+
+        function subscribeToData() {
+            const docRef = window.doc(window.db, "hotelData", "mainStatus");
+            window.onSnapshot(docRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    rooms = data.rooms || getInitialRooms(); totalRevenue = data.totalRevenue || 0; todayLog = data.todayLog || []; bookingList = data.bookingList || []; // NEW
+                    lastResetDate = data.lastResetDate || new Date().toDateString(); 
+                    drawCanvas(); updateUI(); renderBookingList(); // NEW
+                } else { saveDataToCloud(getInitialRooms(), 0, [], new Date().toDateString(), []); }
+            });
+        }
+
+        async function saveData() { if (!window.db) return; await saveDataToCloud(rooms, totalRevenue, todayLog, lastResetDate, bookingList); }
+
+        async function saveDataToCloud(r, rev, h, resetDate, bookings) {
+             try {
+                await window.setDoc(window.doc(window.db, "hotelData", "mainStatus"), {
+                    rooms: r, totalRevenue: rev, todayLog: h, bookingList: bookings || [], // NEW
+                    lastResetDate: resetDate || new Date().toDateString(), lastUpdate: new Date().getTime()
+                });
+            } catch (e) { console.error("Save Error", e); showToast("Gagal menyimpan data", "error"); }
+        }
+
+        // --- NEW: BOOKING SYSTEM FUNCTIONS ---
+        function openBookingModal() {
+            document.getElementById('addBookingModal').classList.remove('hidden');
+            document.getElementById('addBookingModal').classList.add('flex');
+            // Reset form
+            document.getElementById('bookGuestName').value = '';
+            document.getElementById('bookContact').value = '';
+            document.getElementById('bookRoomType').selectedIndex = 0;
+            document.getElementById('bookDP').value = '';
+            updateRoomOptions(); 
+        }
+
+        function closeBookingModal() {
+            document.getElementById('addBookingModal').classList.add('hidden');
+            document.getElementById('addBookingModal').classList.remove('flex');
+        }
+
+        function updateRoomOptions() {
+            const type = document.getElementById('bookRoomType').value;
+            const select = document.getElementById('bookRoomId');
+            select.innerHTML = '';
+            
+            const filteredRooms = rooms.filter(r => r.type === type && r.status !== 'mushola');
+            filteredRooms.forEach(room => {
+                const opt = document.createElement('option');
+                opt.value = room.id;
+                opt.text = `Kamar ${room.id}`;
+                select.add(opt);
+            });
+        }
+
+        function saveBooking() {
+            const name = document.getElementById('bookGuestName').value;
+            const contact = document.getElementById('bookContact').value;
+            const type = document.getElementById('bookRoomType').value;
+            const roomId = parseInt(document.getElementById('bookRoomId').value);
+            const checkIn = document.getElementById('bookCheckIn').value;
+            const checkOut = document.getElementById('bookCheckOut').value;
+            const planType = document.getElementById('bookPlanType').value;
+            const dp = parseInt(document.getElementById('bookDP').value) || 0;
+
+            if(!name || !contact || !checkIn || !checkOut) { showToast("Lengkapi semua data!", "error"); return; }
+
+            // Calculate Total Price for Booking
+            const prices = PRICE_LIST[type];
+            const totalPrice = planType === 'transit' ? prices.transit : prices.overnight;
+
+            const newBooking = {
+                id: Date.now(), 
+                guestName: name,
+                contact: contact,
+                type: type,
+                roomId: roomId,
+                checkIn: checkIn,
+                checkOut: checkOut,
+                planType: planType, // Store plan
+                totalPrice: totalPrice, // Store total
+                dpAmount: dp // Store DP
+            };
+
+            bookingList.push(newBooking);
+            bookingList.sort((a,b) => new Date(a.checkIn) - new Date(b.checkIn));
+            
+            // Log DP Revenue immediately? 
+            // Opsional: Untuk saat ini kita anggap DP masuk ke pembukuan saat Check In pelunasan biar simpel, 
+            // atau kalau mau strict accounting, bisa uncomment bawah ini:
+            totalRevenue += dp;
+            addLog(`DP Booking ${name} (Kmr ${roomId})`, dp);
+
+            saveData();
+            closeBookingModal();
+            showToast("Booking berhasil disimpan!", "success");
+            renderBookingList();
+            drawCanvas(); // Refresh canvas to show Red Ring
+        }
+
+        function renderBookingList() {
+            const tbody = document.getElementById('bookingListBody');
+            tbody.innerHTML = '';
+            document.getElementById('bookingCountBadge').innerText = `${bookingList.length} Booking`;
+
+            if (bookingList.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="px-6 py-4 text-center text-slate-400 italic">Tidak ada booking mendatang.</td></tr>';
+                return;
+            }
+
+            bookingList.forEach((booking, index) => {
+                const row = document.createElement('tr');
+                row.className = "border-b border-slate-50 hover:bg-purple-50 transition";
+                
+                const dIn = new Date(booking.checkIn);
+                const dOut = new Date(booking.checkOut);
+                
+                row.innerHTML = `
+                    <td class="px-6 py-3 font-bold text-slate-700">${booking.guestName}</td>
+                    <td class="px-6 py-3"><span class="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs font-bold">Kamar ${booking.roomId}</span></td>
+                    <td class="px-6 py-3 text-xs uppercase font-bold text-slate-600">${booking.planType}</td>
+                    <td class="px-6 py-3 text-xs text-slate-500">${dIn.toLocaleDateString()} ${dIn.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</td>
+                    <td class="px-6 py-3 text-xs text-slate-500">${dOut.toLocaleDateString()} ${dOut.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</td>
+                    <td class="px-6 py-3 text-right font-mono text-emerald-600">Rp ${(booking.dpAmount||0).toLocaleString()}</td>
+                    <td class="px-6 py-3 text-right">
+                        <button onclick="deleteBooking(${index})" class="text-red-400 hover:text-red-600 transition"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        window.deleteBooking = function(index) {
+            if(confirm("Hapus data booking ini?")) {
+                bookingList.splice(index, 1);
+                saveData();
+                renderBookingList();
+                drawCanvas();
+            }
+        };
+
+        // --- INTEGRASI CHECK IN ---
+        function fillFromBooking() {
+            const select = document.getElementById('selectBookingData');
+            const bookingIndex = select.value;
+            
+            const planContainer = document.getElementById('planSelectionContainer');
+            const paymentSummary = document.getElementById('bookingPaymentSummary');
+            
+            if (bookingIndex !== "") {
+                const booking = bookingList[bookingIndex];
+                document.getElementById('inGuestName').value = booking.guestName;
+                document.getElementById('inGuestContact').value = booking.contact;
+                
+                // Hide Plan Selection & Action Button Adjustment
+                planContainer.classList.add('hidden');
+                paymentSummary.classList.remove('hidden');
+                
+                // Show Financials
+                const remaining = booking.totalPrice - booking.dpAmount;
+                document.getElementById('summTotal').innerText = `Rp ${booking.totalPrice.toLocaleString()}`;
+                document.getElementById('summDP').innerText = `Rp ${booking.dpAmount.toLocaleString()}`;
+                document.getElementById('summRemaining').innerText = `Rp ${remaining.toLocaleString()}`;
+                document.getElementById('bookingRemainingBill').value = remaining;
+
+                // Set internal state
+                selectedPlanType = booking.planType;
+                
+                // Hide "Booking" button, only show "Check In"
+                document.getElementById('btnActionBooking').classList.add('hidden');
+                document.getElementById('btnActionCheckIn').innerText = `Bayar Sisa & Masuk`;
+
+                showToast("Data booking dimuat!", "info");
+            } else {
+                // Reset to Manual Mode
+                document.getElementById('inGuestName').value = '';
+                document.getElementById('inGuestContact').value = '';
+                planContainer.classList.remove('hidden');
+                paymentSummary.classList.add('hidden');
+                document.getElementById('btnActionBooking').classList.remove('hidden');
+                document.getElementById('btnActionCheckIn').innerText = `Check In & Bayar`;
+            }
+        }
+
+        function processCheckIn() {
+            const name = document.getElementById('inGuestName').value; const contact = document.getElementById('inGuestContact').value; const payment = document.getElementById('inPaymentMethod').value;
+            // Plan validation depending on mode
+            const bookingSelect = document.getElementById('selectBookingData');
+            const isFromBooking = bookingSelect && bookingSelect.value !== "";
+            const plan = selectedPlanType;
+
+            if(!name || !contact || !plan) { showToast("Data belum lengkap!", "error"); return; }
+            
+            const room = rooms.find(r => r.id === selectedRoomId);
+            const prices = PRICE_LIST[room.type]; 
+            
+            // Calculate Cost Logic
+            let costToAdd = 0;
+            let logMsg = "";
+
+            if (isFromBooking) {
+                // Use remaining bill
+                costToAdd = parseInt(document.getElementById('bookingRemainingBill').value);
+                logMsg = `Check-In Booking (Sisa Bayar)`;
+            } else {
+                // Manual Checkin
+                costToAdd = plan === 'transit' ? prices.transit : prices.overnight;
+                logMsg = `Check-In Manual (${plan})`;
+            }
+
+            const now = new Date(); let endTime = new Date();
+            if(plan === 'transit') endTime.setHours(now.getHours() + TRANSIT_HOURS); else { endTime.setDate(endTime.getDate() + 1); endTime.setHours(12, 0, 0, 0); }
+
+            updateRoom(selectedRoomId, { status: plan, guestName: name, contact: contact, planType: plan, paymentMethod: payment, checkInTime: now.getTime(), endTime: endTime.getTime(), billTotal: 0 }); // billTotal for checkout calc
+            
+            // Update Revenue
+            totalRevenue += costToAdd; 
+            addLog(`${logMsg} Kmr ${room.id}`, costToAdd);
+
+            // Remove used booking
+            if (isFromBooking) {
+                const idx = parseInt(bookingSelect.value);
+                bookingList.splice(idx, 1);
+            }
+
+            saveData(); closeModal(); showToast("Check-In Berhasil", "success");
+        }
+
+        // --- SETUP MODAL WITH BOOKING LIST ---
+        function setupCheckInForm(room) {
+            document.getElementById('inGuestName').value = ''; document.getElementById('inGuestContact').value = ''; document.getElementById('selectedPlan').value = ''; 
+            
+            // Reset UI View
+            document.getElementById('planSelectionContainer').classList.remove('hidden');
+            document.getElementById('bookingPaymentSummary').classList.add('hidden');
+            document.getElementById('btnActionBooking').classList.remove('hidden');
+            document.getElementById('btnActionCheckIn').innerText = "Check In & Bayar";
+
+            const prices = PRICE_LIST[room.type] || { transit: 0, overnight: 0 };
+            document.getElementById('priceTransit').innerText = `Rp ${prices.transit.toLocaleString()}`;
+            document.getElementById('priceOvernight').innerText = `Rp ${prices.overnight.toLocaleString()}`;
+            selectPlan(null); 
+            
+            // Populate Booking Dropdown
+            const select = document.getElementById('selectBookingData');
+            select.innerHTML = '<option value="">-- Isi Manual --</option>';
+            
+            bookingList.forEach((booking, index) => {
+                const opt = document.createElement('option');
+                opt.value = index;
+                const matchText = booking.roomId === room.id ? "⭐ [MATCH] " : "";
+                opt.text = `${matchText}${booking.guestName} (Kmr ${booking.roomId} - ${new Date(booking.checkIn).toLocaleDateString()})`;
+                select.add(opt);
+            });
+        }
+
+        // --- ARCHIVE VIEWER & EXPORT (Existing) ---
+        function openArchiveModal() { document.getElementById('archiveModal').classList.remove('hidden'); document.getElementById('archiveModal').classList.add('flex'); generateMonthList(); }
+        function closeArchiveModal() { document.getElementById('archiveModal').classList.add('hidden'); document.getElementById('archiveModal').classList.remove('flex'); }
+        function generateMonthList() {
+            const list = document.getElementById('archiveMonthList'); list.innerHTML = '';
+            const now = new Date(); const currentYear = now.getFullYear(); const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+            for (let y = currentYear; y >= currentYear - 1; y--) {
+                if (y === 2025) continue;
+                for (let m = 11; m >= 0; m--) {
+                    if (y === 2026 && m === 0) continue;
+                    const monthKey = `${m + 1}-${y}`; const btn = document.createElement('button'); btn.className = "w-full text-left px-4 py-3 rounded-xl hover:bg-slate-100 transition flex items-center gap-3 text-slate-700 font-bold border border-transparent hover:border-slate-200"; btn.innerHTML = `<i class="fa-solid fa-folder text-yellow-400 text-xl"></i> <span>${months[m]} ${y}</span>`; btn.onclick = () => loadArchiveMonth(monthKey, `${months[m]} ${y}`); list.appendChild(btn);
+                }
+            }
+        }
+        async function loadArchiveMonth(monthKey, displayTitle) {
+            currentMonthKey = monthKey; const contentArea = document.getElementById('archiveContentArea'); const table = document.getElementById('archiveTable'); const header = document.getElementById('archiveDetailHeader'); const tbody = document.getElementById('archiveTableBody');
+            contentArea.innerHTML = '<div class="text-center mt-10"><i class="fa-solid fa-circle-notch fa-spin text-blue-500 text-3xl"></i><p class="mt-2 text-slate-500 font-medium">Memuat data...</p></div>'; table.classList.add('hidden'); header.classList.remove('hidden'); document.getElementById('archiveDetailTitle').innerText = displayTitle; currentViewArchive = []; 
+            try {
+                const docRef = window.doc(window.db, "hotelArchives", monthKey); const docSnap = await window.getDoc(docRef);
+                if (docSnap.exists()) {
+                    const data = docSnap.data(); contentArea.innerHTML = ''; table.classList.remove('hidden'); tbody.innerHTML = '';
+                    const sortedDates = Object.keys(data).sort((a,b) => new Date(b) - new Date(a));
+                    if (sortedDates.length === 0) { contentArea.innerHTML = '<p class="text-center text-slate-400 mt-10 font-medium">Folder ini kosong.</p>'; table.classList.add('hidden'); }
+                    sortedDates.forEach(dateStr => {
+                        const rowDate = document.createElement('tr'); rowDate.className = "bg-slate-100"; rowDate.innerHTML = `<td colspan="3" class="px-6 py-3 font-bold text-slate-700 text-xs uppercase"><i class="fa-regular fa-calendar mr-2 text-blue-500"></i>${dateStr}</td>`; tbody.appendChild(rowDate);
+                        const logs = data[dateStr]; logs.forEach(log => { currentViewArchive.push({...log, date: dateStr}); const row = document.createElement('tr'); row.className = "border-b border-slate-50 hover:bg-slate-50 transition"; row.innerHTML = `<td class="px-6 py-3 text-slate-500 font-mono text-xs">${log.time}</td><td class="px-6 py-3 text-slate-800 font-medium">${log.action}</td><td class="px-6 py-3 text-right text-emerald-600 font-bold">${log.amount > 0 ? '+ Rp '+log.amount.toLocaleString() : '-'}</td>`; tbody.appendChild(row); });
+                    });
+                } else { contentArea.innerHTML = '<div class="text-center mt-10 text-slate-400"><i class="fa-regular fa-folder-open text-4xl mb-2 opacity-50"></i><p class="font-medium">Belum ada arsip.</p></div>'; }
+            } catch (e) { console.error(e); contentArea.innerHTML = '<p class="text-center text-red-400 mt-10 font-medium">Gagal memuat arsip.</p>'; }
+        }
+        function generateExcelBlob(data, title) {
+            const totalAmount = data.reduce((sum, item) => sum + (parseInt(item.amount) || 0), 0);
+            let html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>${title}</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--><style>table { border-collapse: collapse; width: 100%; font-family: Arial, sans-serif; } th, td { border: 1px solid #e2e8f0; padding: 10px; text-align: left; vertical-align: middle; } th { background-color: #10b981; color: white; font-weight: bold; text-align: center; } .money { text-align: right; } .total-row { background-color: #f1f5f9; font-weight: bold; font-size: 1.1em; } .title { font-size: 18px; font-weight: bold; margin-bottom: 10px; border: none; }</style></head><body><table><tr><td colspan="4" class="title" style="border:none;">LAPORAN TRANSAKSI: ${title}</td></tr><tr><td colspan="4" style="border:none;">Dicetak pada: ${new Date().toLocaleString('id-ID')}</td></tr><tr></tr><thead><tr><th style="width: 120px;">TANGGAL</th><th style="width: 100px;">JAM</th><th style="width: 350px;">AKTIVITAS / KETERANGAN</th><th style="width: 150px;">NOMINAL (RP)</th></tr></thead><tbody>`;
+            data.forEach(row => { const date = row.date || ""; const time = row.time || ""; const action = row.action || "-"; const amount = parseInt(row.amount) || 0; const amountStyle = amount > 0 ? 'color: #15803d; font-weight:bold;' : 'color: #64748b;'; html += `<tr><td style="text-align:center;">${date}</td><td style="text-align:center;">${time}</td><td>${action}</td><td class="money" style="${amountStyle}">${amount.toLocaleString('id-ID')}</td></tr>`; });
+            html += `<tr class="total-row"><td colspan="3" style="text-align: right;">TOTAL PENDAPATAN</td><td class="money">Rp ${totalAmount.toLocaleString('id-ID')}</td></tr></tbody></table></body></html>`; return new Blob([html], { type: 'application/vnd.ms-excel' });
+        }
+        function downloadReport() { if (todayLog.length === 0) { showToast("Tidak ada data hari ini untuk diexport", "error"); return; } const today = new Date(); const dateStr = `${today.getDate()}-${today.getMonth()+1}-${today.getFullYear()}`; const fileName = `Laporan_Harian_${dateStr}.xls`; const blob = generateExcelBlob(todayLog, `Harian (${dateStr})`); const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = fileName; document.body.appendChild(link); link.click(); document.body.removeChild(link); showToast("Laporan Excel berhasil didownload!", "success"); }
+        function exportArchive() { if (currentViewArchive.length === 0) { showToast("Tidak ada data arsip untuk diexport", "error"); return; } const titleRaw = document.getElementById('archiveDetailTitle').innerText; const titleClean = titleRaw.replace(/[^a-zA-Z0-9]/g, "_"); const fileName = `Arsip_Laporan_${titleClean}.xls`; const blob = generateExcelBlob(currentViewArchive, titleRaw); const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = fileName; document.body.appendChild(link); link.click(); document.body.removeChild(link); showToast("Arsip Excel berhasil didownload!", "success"); }
+        function updateUI() { document.getElementById('statAvailable').innerText = rooms.filter(r => r.status === 'available').length; document.getElementById('statTransit').innerText = rooms.filter(r => r.status === 'transit').length; document.getElementById('statOvernight').innerText = rooms.filter(r => r.status === 'overnight').length; document.getElementById('statRevenue').innerText = `Rp ${totalRevenue.toLocaleString('id-ID')}`; const realTransactions = todayLog.filter(log => log.amount > 0).length; document.getElementById('statTxCount').innerText = realTransactions; const tbody = document.getElementById('historyTableBody'); tbody.innerHTML = ''; if(todayLog.length === 0) { tbody.innerHTML = '<tr><td class="p-8 text-center text-slate-400 italic font-medium">Belum ada transaksi hari ini.</td></tr>'; } else { todayLog.forEach(log => { const row = document.createElement('tr'); row.className = 'border-b border-slate-50 hover:bg-slate-50 transition'; row.innerHTML = `<td class="px-8 py-4 font-mono text-slate-500 text-xs">${log.time}</td><td class="px-8 py-4 font-bold text-slate-700">${log.action}</td><td class="px-8 py-4 text-right text-emerald-600 font-bold">${log.amount > 0 ? '+ Rp '+log.amount.toLocaleString() : '-'}</td>`; tbody.appendChild(row); }); } }
+        function showToast(msg, type = 'info') { const t = document.getElementById('toast'); t.className = 'toast show ' + type; t.innerText = msg; setTimeout(() => t.className = t.className.replace('show', ''), 3000); }
+        function updateRoom(id, data) { const idx = rooms.findIndex(r => r.id === id); if(idx !== -1) { rooms[idx] = { ...rooms[idx], ...data }; drawCanvas(); } }
+        function addLog(action, amount) { const time = new Date().toLocaleTimeString('id-ID'); const fullDate = new Date().toLocaleDateString('id-ID'); const logItem = { date: fullDate, time, action, amount }; todayLog.unshift(logItem); }
+        function startTimerLoop() { if(timerInterval) clearInterval(timerInterval); timerInterval = setInterval(() => { drawCanvas(); if(!document.getElementById('roomModal').classList.contains('hidden') && selectedRoomId) { const room = rooms.find(r => r.id === selectedRoomId); if(room && room.status === 'transit') updateModalCountdown(room); } }, 1000); }
+        
+        function drawCanvas() { 
+            ctx.clearRect(0, 0, canvas.width, canvas.height); 
+            const now = new Date(); // Object Date lengkap
+            const todayStr = now.toDateString(); // "Sun Feb 15 2026"
+
+            rooms.forEach(room => { 
+                // Shadow / Depth
+                ctx.fillStyle = 'rgba(0,0,0,0.05)'; 
+                ctx.beginPath(); ctx.roundRect(room.x + 4, room.y + 6, room.w, room.h, 16); ctx.fill(); 
+                
+                // Box Color
+                ctx.fillStyle = COLORS[room.status] || COLORS.available; 
+                ctx.beginPath(); ctx.roundRect(room.x, room.y, room.w, room.h, 16); ctx.fill(); 
+
+                // LOGIKA VISUAL BOOKING HARI INI
+                const isBookedToday = bookingList.some(b => {
+                    const checkInDate = new Date(b.checkIn).toDateString();
+                    return b.roomId === room.id && checkInDate === todayStr;
+                });
+
+                if (room.status === 'available' && isBookedToday) {
+                    ctx.lineWidth = 4;
+                    ctx.strokeStyle = '#ef4444'; // Red ring
+                    ctx.stroke();
+                } else {
+                    ctx.strokeStyle = 'rgba(255,255,255,0.3)'; 
+                    ctx.lineWidth = 1; 
+                    ctx.stroke(); 
+                }
+
+                ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; 
+                if (room.status === 'mushola') { 
+                    ctx.font = 'bold 14px "Plus Jakarta Sans"'; ctx.fillText("MUSHOLA", room.x + room.w/2, room.y + room.h/2); 
+                } else { 
+                    ctx.font = 'bold 32px "Plus Jakarta Sans"'; ctx.fillText(room.id, room.x + room.w/2, room.y + room.h/2 - 20); 
+                    ctx.font = '500 10px "Plus Jakarta Sans"'; ctx.fillText(room.type, room.x + room.w/2, room.y + room.h/2 + 5); 
+                    
+                    // --- UPDATE LOGIC STATUS ---
+                    ctx.font = '700 11px "Plus Jakarta Sans"'; 
+                    let statusText = "KOSONG"; 
+                    
+                    if (room.status === 'cleaning') statusText = "CLEANING"; 
+                    else if (room.status === 'booked') statusText = "BOOKED"; 
+                    else if (room.status === 'overnight') statusText = "INAP"; 
+                    
+                    // Override text jika available tapi booked
+                    if (room.status === 'available' && isBookedToday) {
+                        ctx.fillStyle = '#fee2e2'; // Slightly red text
+                        statusText = "BOOKED TODAY";
+                    }
+
+                    // TAMPILAN KHUSUS TRANSIT
+                    if (room.status === 'transit') { 
+                        let timeLeft = room.endTime - now.getTime(); 
+                        statusText = timeLeft > 0 ? formatDuration(timeLeft) : "OVERTIME"; 
+                        
+                        // 1. Tampilkan Countdown (Geser naik dikit)
+                        ctx.fillText(statusText, room.x + room.w/2, room.y + room.h/2 + 25);
+                        
+                        // 2. Tampilkan Jam Keluar (Baru)
+                        let outTime = new Date(room.endTime);
+                        let outStr = "Out: " + outTime.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+                        ctx.font = '600 10px "Plus Jakarta Sans"'; // Font lebih kecil
+                        ctx.fillText(outStr, room.x + room.w/2, room.y + room.h/2 + 38);
+
+                    } else {
+                        // Tampilan Normal (Non-Transit)
+                        ctx.fillText(statusText, room.x + room.w/2, room.y + room.h/2 + 30); 
+                    }
+                } 
+            }); 
+        }
+
+        function formatDuration(ms) { const h = Math.floor(ms / (1000 * 60 * 60)); const m = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60)); const s = Math.floor((ms % (1000 * 60)) / 1000); return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`; }
+        canvas.addEventListener('click', (e) => { const rect = canvas.getBoundingClientRect(); const scaleX = canvas.width / rect.width; const scaleY = canvas.height / rect.height; const clickX = (e.clientX - rect.left) * scaleX; const clickY = (e.clientY - rect.top) * scaleY; const room = rooms.find(r => clickX >= r.x && clickX <= r.x + r.w && clickY >= r.y && clickY <= r.y + r.h); if (room && room.status !== 'mushola') openModal(room); });
+        const modal = document.getElementById('roomModal'); const views = { checkIn: document.getElementById('viewCheckIn'), occupied: document.getElementById('viewOccupied'), cleaning: document.getElementById('viewCleaning') };
+        function openModal(room) { selectedRoomId = room.id; document.getElementById('modalTitle').innerText = `Kamar ${room.id} - ${room.type}`; document.getElementById('modalSubtitle').innerText = translateStatus(room.status); Object.values(views).forEach(el => el.classList.add('hidden')); if (room.status === 'available') { views.checkIn.classList.remove('hidden'); setupCheckInForm(room); } else if (['transit', 'overnight', 'booked'].includes(room.status)) { views.occupied.classList.remove('hidden'); setupOccupiedView(room); } else if (room.status === 'cleaning') { views.cleaning.classList.remove('hidden'); } modal.classList.remove('hidden'); modal.classList.add('flex'); }
+        function closeModal() { modal.classList.add('hidden'); modal.classList.remove('flex'); selectedRoomId = null; }
+        function translateStatus(s) { if(s==='available') return 'Ready'; if(s==='transit') return 'Terisi (Transit)'; if(s==='overnight') return 'Terisi (Inap)'; return s.toUpperCase(); }
+        function selectPlan(plan) { selectedPlanType = plan; document.getElementById('selectedPlan').value = plan; const btnTransit = document.getElementById('btnPlanTransit'); const btnOvernight = document.getElementById('btnPlanOvernight'); const baseClass = "cursor-pointer bg-white border-2 rounded-2xl p-4 transition group relative"; const activeTransit = "border-blue-500 bg-blue-50/50 shadow-md ring-2 ring-blue-200"; const activeOvernight = "border-red-500 bg-red-50/50 shadow-md ring-2 ring-red-200"; const inactive = "border-slate-100 hover:border-blue-400 hover:shadow-md"; btnTransit.className = `${baseClass} ${plan === 'transit' ? activeTransit : inactive}`; btnOvernight.className = `${baseClass} ${plan === 'overnight' ? activeOvernight : inactive}`; }
+        function processBooking() { const name = document.getElementById('inGuestName').value; const contact = document.getElementById('inGuestContact').value; if(!name || !contact) { showToast("Nama & Kontak wajib!", "error"); return; } updateRoom(selectedRoomId, { status: 'booked', guestName: name, contact: contact, checkInTime: new Date().getTime() }); addLog(`Booking Kamar ${selectedRoomId}`, 0); saveData(); closeModal(); showToast("Booking Berhasil", "success"); }
+        function setupOccupiedView(room) { document.getElementById('occGuestName').innerText = room.guestName || 'Tamu'; document.getElementById('occContact').innerText = room.contact || '-'; const checkInDate = room.checkInTime ? new Date(room.checkInTime) : new Date(); document.getElementById('occCheckInTime').innerText = checkInDate.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}); const boxExtra = document.getElementById('boxExtraTime'); const countdownContainer = document.getElementById('occCountdownContainer'); const btnCancel = document.getElementById('btnCancelBooking'); const label = document.getElementById('occLabel'); const actionButtons = document.getElementById('actionButtons'); const confirmArea = document.getElementById('confirmCheckOutArea'); actionButtons.classList.remove('hidden'); confirmArea.classList.add('hidden'); if (room.status === 'booked') { label.className = "px-3 py-1.5 rounded-lg text-[10px] font-bold text-white bg-yellow-500 shadow-md"; label.innerText = "BOOKED"; document.getElementById('occEndTime').innerText = "-"; boxExtra.classList.add('hidden'); countdownContainer.classList.add('hidden'); btnCancel.classList.remove('hidden'); } else { btnCancel.classList.add('hidden'); const endDate = room.endTime ? new Date(room.endTime) : new Date(); document.getElementById('occEndTime').innerText = endDate.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}); if (room.status === 'transit') { label.className = "px-3 py-1.5 rounded-lg text-[10px] font-bold text-white bg-blue-500 shadow-md"; label.innerText = "TRANSIT"; countdownContainer.classList.remove('hidden'); boxExtra.classList.remove('hidden'); updateModalCountdown(room); } else { label.className = "px-3 py-1.5 rounded-lg text-[10px] font-bold text-white bg-red-500 shadow-md"; label.innerText = "INAP"; countdownContainer.classList.add('hidden'); boxExtra.classList.add('hidden'); } } }
+        function updateModalCountdown(room) { const now = new Date().getTime(); const timeLeft = room.endTime - now; const el = document.getElementById('occCountdown'); if(timeLeft > 0) { el.innerText = formatDuration(timeLeft); el.classList.remove('text-red-600'); el.classList.add('text-blue-600'); } else { el.innerText = "OVERTIME: " + formatDuration(Math.abs(timeLeft)); el.classList.remove('text-blue-600'); el.classList.add('text-red-600'); } }
+        function processExtraTime() { const hours = parseInt(document.getElementById('extraTimeHours').value); if(!hours || hours < 1) { showToast("Jam tidak valid", "error"); return; } const room = rooms.find(r => r.id === selectedRoomId); const prices = PRICE_LIST[room.type]; const cost = hours * prices.hourly; const newEndTime = room.endTime + (hours * 60 * 60 * 1000); const newBill = (room.billTotal || 0) + cost; updateRoom(selectedRoomId, { endTime: newEndTime, billTotal: newBill }); totalRevenue += cost; addLog(`Extra Time Kamar ${room.id} (+${hours}h)`, cost); saveData(); showToast(`+${hours} Jam Berhasil!`, "success"); setupOccupiedView(rooms.find(r => r.id === selectedRoomId)); }
+        function showCheckOutConfirm() { const room = rooms.find(r => r.id === selectedRoomId); if(room.status === 'booked') { updateRoom(selectedRoomId, { status: 'available' }); openModal(rooms.find(r => r.id === selectedRoomId)); return; } document.getElementById('actionButtons').classList.add('hidden'); document.getElementById('confirmCheckOutArea').classList.remove('hidden'); document.getElementById('confirmBillAmount').innerText = `Rp ${room.billTotal.toLocaleString('id-ID')}`; }
+        function cancelCheckOutConfirm() { document.getElementById('actionButtons').classList.remove('hidden'); document.getElementById('confirmCheckOutArea').classList.add('hidden'); }
+        function processCheckOutFinal() { const room = rooms.find(r => r.id === selectedRoomId); updateRoom(selectedRoomId, { status: 'cleaning', guestName: '', contact: '', endTime: null, checkInTime: null, billTotal: 0 }); addLog(`Check-Out Kamar ${room.id}`, 0); saveData(); closeModal(); showToast("Check Out Selesai", "success"); }
+        function cancelBooking() { updateRoom(selectedRoomId, { status: 'available', guestName: '', contact: '' }); saveData(); closeModal(); showToast("Booking Dibatalkan", "info"); }
+        function processFinishCleaning() { updateRoom(selectedRoomId, { status: 'available' }); saveData(); closeModal(); showToast("Kamar Siap", "success"); }
+    </script>
+</body>
+</html>
